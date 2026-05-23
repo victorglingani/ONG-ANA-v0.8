@@ -1,28 +1,65 @@
+<?php
+session_start();
+
+$mensagem_sucesso = "";
+$mensagem_erro = "";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['action']) && $_POST['action'] == 'contato') {
+    $assunto = filter_input(INPUT_POST, 'assunto', FILTER_SANITIZE_SPECIAL_CHARS);
+    $mensagem = filter_input(INPUT_POST, 'mensagem', FILTER_SANITIZE_SPECIAL_CHARS);
+
+    if (empty($assunto) || empty($mensagem)) {
+        $mensagem_erro = "Por favor, preencha todos os campos do formulário de contato.";
+    } else {
+        $mensagem_sucesso = "Mensagem enviada com sucesso! Retornaremos em breve.";
+    }
+}
+
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['action']) && $_POST['action'] == 'login') {
+    $email = filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL);
+    $senha = $_POST['senha'];
+
+    if (!$email || empty($senha)) {
+        $mensagem_erro = "Por favor, insira um e-mail válido e preencha a senha.";
+    } else {
+        $partes = explode('@', $email);
+        $_SESSION['usuario_nome'] = $partes[0];
+        header("Location: contato.php");
+        exit();
+    }
+}
+
+if (isset($_GET['action']) && $_GET['action'] == 'logout') {
+    session_destroy();
+    header("Location: contato.php");
+    exit();
+}
+?>
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sobre Nós - ANA</title>
+    <title>Contato & Comunidade - ANA</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Open+Sans:wght@300;400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         :root {
             --primary-blue: #0a3d91;
             --secondary-blue: #154ea3;
-            --light-blue: #eef2f7;
+            --light-bg: #f0f4f8;
             --white: #ffffff;
             --text-dark: #333;
-            --transition: all 0.4s ease;
+            --transition: all 0.3s ease;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
             font-family: 'Open Sans', sans-serif;
+            background: var(--light-bg);
             color: var(--text-dark);
-            line-height: 1.8;
-            overflow-x: hidden;
+            padding-top: 100px;
         }
 
         nav {
@@ -44,106 +81,96 @@
         .nav-links a { text-decoration: none; color: var(--text-dark); font-weight: 600; transition: var(--transition); }
         .nav-links a:hover { color: var(--primary-blue); }
 
-        .about-hero {
-            background: linear-gradient(rgba(10, 61, 145, 0.8), rgba(10, 61, 145, 0.8)), 
-                        url('https://images.unsplash.com/photo-1544568100-847a948585b9?auto=format&fit=crop&w=1600&q=80');
-            background-size: cover;
-            background-attachment: fixed;
-            height: 400px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            color: var(--white);
-            text-align: center;
-            margin-top: 80px;
-        }
-
-        .about-hero h1 { font-size: 3rem; font-family: 'Montserrat', sans-serif; }
-
-        .section { padding: 80px 10%; }
-        
-        .history-grid {
+        .main-container {
+            max-width: 1100px;
+            margin: 0 auto;
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 50px;
-            align-items: center;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 40px;
+            padding: 20px;
         }
 
-        .history-text h2 { color: var(--primary-blue); margin-bottom: 20px; font-size: 2.2rem; }
-        
-        .history-img img {
-            width: 100%;
-            border-radius: 20px;
-            box-shadow: 20px 20px 0 var(--primary-blue);
-        }
-
-        .rescue-process {
-            background-color: var(--light-blue);
-            text-align: center;
-        }
-
-        .steps-container {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 30px;
-            margin-top: 50px;
-        }
-
-        .step-card {
-            padding: 30px;
+        .contact-box, .login-box {
             background: var(--white);
-            border-radius: 15px;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
             transition: var(--transition);
         }
 
-        .step-card:hover { transform: scale(1.05); }
+        h2 { color: var(--primary-blue); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
 
-        .step-number {
-            width: 50px;
-            height: 50px;
-            background: var(--primary-blue);
-            color: var(--white);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 20px;
-            font-weight: bold;
-            font-size: 1.2rem;
-        }
-
-        .mvv-container {
-            display: flex;
-            justify-content: space-around;
-            flex-wrap: wrap;
-            gap: 20px;
-            margin-top: 40px;
-        }
-
-        .mvv-item {
-            flex: 1;
-            min-width: 280px;
-            text-align: center;
-            padding: 30px;
-            border: 1px solid #ddd;
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.9rem; }
+        
+        input, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e8ef;
             border-radius: 10px;
+            font-family: inherit;
+            transition: var(--transition);
         }
 
-        .mvv-item i { font-size: 2.5rem; color: var(--primary-blue); margin-bottom: 15px; }
+        input:focus, textarea:focus {
+            border-color: var(--primary-blue);
+            outline: none;
+            box-shadow: 0 0 8px rgba(10, 61, 145, 0.1);
+        }
 
-        footer {
+        .btn-submit {
+            width: 100%;
+            padding: 15px;
             background: var(--primary-blue);
             color: var(--white);
-            padding: 40px 10%;
-            text-align: center;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: var(--transition);
         }
 
-        .reveal { opacity: 0; transform: translateY(30px); transition: 1s all ease; }
-        .reveal.active { opacity: 1; transform: translateY(0); }
+        .btn-submit:hover { background: var(--secondary-blue); transform: translateY(-2px); }
 
-        @media (max-width: 768px) {
-            .history-grid { grid-template-columns: 1fr; }
-            .about-hero h1 { font-size: 2rem; }
+        .alert {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .alert-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-danger { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+        .suggestions-section {
+            grid-column: 1 / -1;
+            background: #e7efff;
+            padding: 40px;
+            border-radius: 20px;
+            margin-top: 20px;
+            border: 2px solid var(--primary-blue);
+        }
+
+        .btn-logout {
+            background-color: #e74c3c;
+            color: var(--white);
+            padding: 8px 15px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            float: right;
+            transition: var(--transition);
+        }
+        .btn-logout:hover { background-color: #c0392b; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 850px) {
+            .main-container { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -151,87 +178,81 @@
 
     <?php include 'nav.php'; ?>
 
-    <section class="about-hero">
-        <div class="reveal active">
-            <h1>Nossa Jornada por Eles</h1>
-            <p>Conheça a história e o coração da Aliança Nacional Animal</p>
-        </div>
-    </section>
+    <div class="main-container">
+        
+        <?php if (!empty($mensagem_sucesso)): ?>
+            <div style="grid-column: 1 / -1;" class="alert alert-success"><?php echo $mensagem_sucesso; ?></div>
+        <?php endif; ?>
 
-    <section class="section history-grid">
-        <div class="history-text reveal">
-            <h2>Nossa História</h2>
-            <p>A ANA nasceu em 2018, em uma pequena garagem, fruto do sonho de três amigos que não podiam mais fechar os olhos para o abandono nas ruas. O que começou com o resgate de apenas dois cães debilitados, transformou-se em uma aliança nacional que hoje conta com mais de 50 voluntários ativos.</p>
-            <p>Acreditamos que todo animal merece respeito, cuidado e, acima de tudo, um lar onde seja tratado como parte da família.</p>
-        </div>
-        <div class="history-img reveal">
-            <img src="https://images.unsplash.com/photo-1551730459-92db2a308d6a?auto=format&fit=crop&w=800&q=80" alt="Voluntário com animal">
-        </div>
-    </section>
+        <?php if (!empty($mensagem_erro)): ?>
+            <div style="grid-column: 1 / -1;" class="alert alert-danger"><?php echo $mensagem_erro; ?></div>
+        <?php endif; ?>
 
-    <section class="section rescue-process">
-        <h2 class="reveal">Como realizamos os resgates</h2>
-        <div class="steps-container">
-            <div class="step-card reveal">
-                <div class="step-number">1</div>
-                <h3>Triagem</h3>
-                <p>Recebemos denúncias via central e avaliamos a urgência e gravidade do caso.</p>
-            </div>
-            <div class="step-card reveal">
-                <div class="step-number">2</div>
-                <h3>Resgate</h3>
-                <p>Nossa equipe técnica vai ao local com equipamentos seguros para o transporte.</p>
-            </div>
-            <div class="step-card reveal">
-                <div class="step-number">3</div>
-                <h3>Clínica</h3>
-                <p>Todos passam por consulta, exames e iniciam o protocolo de vacinação e castração.</p>
-            </div>
-            <div class="step-card reveal">
-                <div class="step-number">4</div>
-                <h3>Reabilitação</h3>
-                <p>O animal recebe carinho e socialização até estar pronto para um novo lar.</p>
-            </div>
-        </div>
-    </section>
+        <section class="contact-box">
+            <h2><i class="fas fa-envelope-open-text"></i> Fale Conosco</h2>
+            <p style="margin-bottom: 25px;">Dúvidas sobre adoção ou denúncias? Envie uma mensagem diretamente para nossa equipe.</p>
+            
+            <form method="POST" action="contato.php">
+                <input type="hidden" name="action" value="contato">
+                <div class="form-group">
+                    <label>Assunto</label>
+                    <input type="text" name="assunto" value="<?php echo isset($_POST['assunto']) && empty($mensagem_sucesso) ? htmlspecialchars($_POST['assunto']) : ''; ?>" placeholder="Ex: Quero adotar o Thor">
+                </div>
+                <div class="form-group">
+                    <label>Mensagem</label>
+                    <textarea name="mensagem" rows="5" placeholder="Escreva aqui sua mensagem..."><?php echo isset($_POST['mensagem']) && empty($mensagem_sucesso) ? htmlspecialchars($_POST['mensagem']) : ''; ?></textarea>
+                </div>
+                <button type="submit" class="btn-submit">Enviar Mensagem</button>
+            </form>
+        </section>
 
-    <section class="section">
-        <div class="mvv-container reveal">
-            <div class="mvv-item">
-                <i class="fas fa-bullseye"></i>
-                <h3>Missão</h3>
-                <p>Erradicar o abandono animal através do resgate consciente e educação da sociedade.</p>
-            </div>
-            <div class="mvv-item">
-                <i class="fas fa-eye"></i>
-                <h3>Visão</h3>
-                <p>Ser a maior rede de proteção animal do país até 2030, com sede em todos os estados.</p>
-            </div>
-            <div class="mvv-item">
-                <i class="fas fa-star"></i>
-                <h3>Valores</h3>
-                <p>Transparência, empatia radical, responsabilidade técnica e amor incondicional.</p>
-            </div>
-        </div>
-    </section>
+        <?php if (!isset($_SESSION['usuario_nome'])): ?>
+            <section class="login-box" id="authBox">
+                <h2><i class="fas fa-user-circle"></i> Área do Adotante</h2>
+                <p style="margin-bottom: 25px;">Acesse para deixar sugestões ou acompanhar seus pedidos.</p>
+                
+                <form method="POST" action="contato.php">
+                    <input type="hidden" name="action" value="login">
+                    <div class="form-group">
+                        <label>Usuário ou E-mail</label>
+                        <input type="text" name="email" value="<?php echo isset($_POST['email']) ? htmlspecialchars($_POST['email']) : ''; ?>" placeholder="seuusuario@email.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Senha</label>
+                        <input type="password" name="senha" placeholder="••••••••" required>
+                    </div>
+                    <button type="submit" class="btn-submit">Entrar / Cadastrar</button>
+                </form>
+                <p style="text-align: center; margin-top: 15px; font-size: 0.8rem; color: #666;">
+                    Ao entrar, você concorda com nossos termos de proteção animal.
+                </p>
+            </section>
+        <?php else: ?>
+            <section class="login-box">
+                <h2><i class="fas fa-check-circle" style="color: #27ae60;"></i> Conectado</h2>
+                <p style="margin-bottom: 20px;">Você está autenticado na Aliança Nacional Animal.</p>
+                <p>Olá, <strong><?php echo htmlspecialchars($_SESSION['usuario_nome']); ?></strong>!</p>
+                <br>
+                <a href="contato.php?action=logout" class="btn-logout">Sair da Conta</a>
+            </section>
+        <?php endif; ?>
+
+        <?php if (isset($_SESSION['usuario_nome'])): ?>
+            <section class="suggestions-section" id="suggestionsArea">
+                <h2><i class="fas fa-comment-dots"></i> Painel de Sugestões</h2>
+                <p>Sua opinião é fundamental para melhorarmos nossos resgates. Deixe sua sugestão ou comentário abaixo:</p>
+                <br>
+                <form method="POST" action="contato.php">
+                    <input type="hidden" name="action" value="sugestao">
+                    <textarea rows="4" placeholder="O que você gostaria de ver na ANA?"></textarea>
+                    <br><br>
+                    <button type="button" class="btn-submit" style="width: auto; padding: 10px 30px;" onclick="alert('Obrigado pela sugestão!')">Publicar Comentário</button>
+                </form>
+            </section>
+        <?php endif; ?>
+    </div>
 
     <?php include 'footer.php'; ?>
 
-    <script>
-        function reveal() {
-            var reveals = document.querySelectorAll(".reveal");
-            for (var i = 0; i < reveals.length; i++) {
-                var windowHeight = window.innerHeight;
-                var elementTop = reveals[i].getBoundingClientRect().top;
-                var elementVisible = 150;
-                if (elementTop < windowHeight - elementVisible) {
-                    reveals[i].classList.add("active");
-                }
-            }
-        }
-
-        window.addEventListener("scroll", reveal);
-        reveal();
-    </script>
 </body>
 </html>
